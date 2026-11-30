@@ -1064,13 +1064,20 @@ abstract class WC_Payu_Gateways extends WC_Payment_Gateway implements WC_PayuGat
 		return false;
 	}
 
+	protected function getFormattedTotal(): string {
+		return number_format( $this->getTotal(), wc_get_price_decimals(), '.', '' );
+	}
+
 	protected function getTotal(): float {
 		if ( $this->order_total !== null ) {
 			return $this->order_total;
 		}
 
 		if ( WC()->cart && 0 !== count( WC()->cart->get_cart_contents() ) ) {
-			return WC()->cart->get_cart_contents_total() + WC()->cart->get_cart_contents_tax() + WC()->cart->get_shipping_total() + WC()->cart->get_shipping_tax();
+			return round(
+				(float) WC()->cart->get_cart_contents_total() + (float) WC()->cart->get_cart_contents_tax() + (float) WC()->cart->get_shipping_total() + (float) WC()->cart->get_shipping_tax(),
+				wc_get_price_decimals()
+			);
 		}
 
 		return 0;

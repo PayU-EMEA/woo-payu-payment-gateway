@@ -40,7 +40,7 @@ class WC_Gateway_PayuApplePay extends WC_Payu_Gateways {
         <script>
             var payuApplePayConfig = {
                 currency: "<?php echo esc_attr( get_woocommerce_currency() ) ?>",
-                totalPrice: "<?php echo esc_attr( $this->getTotal() ) ?>",
+                totalPrice: "<?php echo esc_attr( $this->getFormattedTotal() ) ?>",
                 appleDisplayName: "<?php echo esc_attr( mb_substr( $this->get_option( 'apple_display_name', '' ), 0, 64 ) ) ?>",
                 createSessionUrl: "<?php echo rest_url( '/payu/createApplepaySession' )?>"
             }
