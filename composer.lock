@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "b34099c6c9d2579936cdbb60204d3d63",
+    "content-hash": "592d1b679e8ac0b8bf8b0f92d0fb5289",
     "packages": [
         {
             "name": "openpayu/openpayu",

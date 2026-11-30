@@ -2,8 +2,8 @@
 Contributors: payusa
 Tags: PayU, payment, payment gateway, płatności, credit card
 Requires at least: 5.0
-Tested up to: 7.1.4
-Stable tag: 2.12.2
+Tested up to: 7.1.5
+Stable tag: 2.12.3
 Requires PHP: 7.4
 License: Apache License 2.0
 
@@ -54,6 +54,10 @@ Yes, it does.
 * For integrate with Apple Pay we used [apple-pay-sdk.js](https://applepay.cdn-apple.com/jsapi/1.latest/apple-pay-sdk.js)
 
 == Changelog ==
+= 2.12.3 - 2026-11-30 =
+* [Fix] Incorrect amount in Apple Pay and Google Pay on classic checkout
+* [Fix] Excessively displayed error message in some themes
+
 = 2.12.2 - 2026-11-19 =
 * [Fix] Incorrect amount in Apple Pay and Google Pay on blocks checkout
 

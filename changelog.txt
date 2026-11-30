@@ -1,4 +1,8 @@
 *** Changelog ***
+= 2.12.3 - 2026-11-30 =
+* [Fix] Incorrect amount in Apple Pay and Google Pay on classic checkout
+* [Fix] Excessively displayed error message in some themes
+
 = 2.12.2 - 2026-11-19 =
 * [Fix] Incorrect amount in Apple Pay and Google Pay on blocks checkout
 
