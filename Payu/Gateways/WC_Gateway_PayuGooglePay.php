@@ -38,7 +38,7 @@ class WC_Gateway_PayuGooglePay extends WC_Payu_Gateways
             var payuGooglePayConfig = {
                 currency: "<?php echo esc_attr(get_woocommerce_currency()) ?>",
                 posId: "<?php echo esc_attr($this->pos_id) ?>",
-                totalPrice: "<?php echo esc_attr($this->getTotal()) ?>",
+                totalPrice: "<?php echo esc_attr( $this->getFormattedTotal() ) ?>",
                 env: "<?php echo $this->sandbox ? 'TEST' : 'PRODUCTION'?>",
                 merchantName: "<?php echo esc_attr($this->get_option('merchant_name', '')) ?>",
                 merchantId: "<?php echo $this->sandbox ? '0' : esc_attr($this->get_option('merchant_id', '')) ?>"
