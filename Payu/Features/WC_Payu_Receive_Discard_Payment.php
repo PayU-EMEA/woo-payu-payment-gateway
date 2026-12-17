@@ -24,7 +24,7 @@ class WC_Payu_Receive_Discard_Payment {
 	 * @param bool|WC_Order|WC_Order_Refund $order
 	 */
 	public function add_action_buttons( $order ): void {
-		if ( ! ( $order instanceof WC_Order ) ) {
+		if ( ! ( $order instanceof WC_Order ) || ! current_user_can( 'edit_shop_orders' ) ) {
 			return;
 		}
 
@@ -43,6 +43,9 @@ class WC_Payu_Receive_Discard_Payment {
 			], admin_url( 'post.php' ) );
 
 			if ( ( isset( $_GET['receive-payment'] ) || isset( $_GET['discard-payment'] ) ) && is_admin() ) {
+				$nonce_action = isset( $_GET['receive-payment'] ) ? 'payu_receive_payment_' : 'payu_discard_payment_';
+				check_admin_referer( $nonce_action . $order->get_id() );
+
 				$user_nickname = wp_get_current_user()->nickname;
 
 				if ( isset( $_GET['receive-payment'] ) && ! isset( $_GET['discard-payment'] ) ) {
@@ -96,11 +99,13 @@ class WC_Payu_Receive_Discard_Payment {
 			'action'          => 'edit',
 			'receive-payment' => 1
 		], admin_url( 'post.php' ) );
+		$url_receive = wp_nonce_url( $url_receive, 'payu_receive_payment_' . $order->get_id() );
 		$url_discard = add_query_arg( [
 			'post'            => $order->get_id(),
 			'action'          => 'edit',
 			'discard-payment' => 1
 		], admin_url( 'post.php' ) );
+		$url_discard = wp_nonce_url( $url_discard, 'payu_discard_payment_' . $order->get_id() );
 
 		printf( '<a href="%s" type="button" class="button receive-payment">%s</a><a href="%s" type="button" class="button discard-payment">%s</a>',
 			esc_url( $url_receive ),
