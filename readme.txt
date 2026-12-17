@@ -2,8 +2,8 @@
 Contributors: payusa
 Tags: PayU, payment, payment gateway, płatności, credit card
 Requires at least: 5.0
-Tested up to: 7.1.5
-Stable tag: 2.12.3
+Tested up to: 7.2
+Stable tag: 2.12.4
 Requires PHP: 7.4
 License: Apache License 2.0
 
@@ -54,6 +54,13 @@ Yes, it does.
 * For integrate with Apple Pay we used [apple-pay-sdk.js](https://applepay.cdn-apple.com/jsapi/1.latest/apple-pay-sdk.js)
 
 == Changelog ==
+= 2.12.4 - 2026-12-17 =
+* [Fix] Reveive/Discard Waiting For Confirmation orders for HPOS
+* [Add] Nonce in Reveive/Discard Waiting For Confirmation orders
+* [Fix] Always uses currency from order
+* [Add] Check currency and amount in notification
+* [Fix] Apple Pay not working when using ALTCHA plugin
+
 = 2.12.3 - 2026-11-30 =
 * [Fix] Incorrect amount in Apple Pay and Google Pay on classic checkout
 * [Fix] Excessively displayed error message in some themes
