@@ -297,6 +297,7 @@
           sessionResponse = await fetch( payuApplePayConfig.createSessionUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
+            body: '{}',
           } );
 
           if ( ! sessionResponse.ok ) {
