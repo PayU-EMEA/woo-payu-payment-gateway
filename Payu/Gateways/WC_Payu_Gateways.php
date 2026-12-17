@@ -698,7 +698,7 @@ abstract class WC_Payu_Gateways extends WC_Payment_Gateway implements WC_PayuGat
 	 */
 	function process_payment( $order_id ) {
 		$order = wc_get_order( $order_id );
-		$this->init_OpenPayU();
+		$this->init_OpenPayU( $order->get_currency() );
 
 		$orderData = [
 			'continueUrl'   => $this->get_return_url( $order ),
@@ -706,7 +706,7 @@ abstract class WC_Payu_Gateways extends WC_Payment_Gateway implements WC_PayuGat
 			'customerIp'    => $this->getIP(),
 			'merchantPosId' => OpenPayU_Configuration::getMerchantPosId(),
 			'description'   => '# ' . $order->get_order_number() . ' ' . get_bloginfo( 'name' ),
-			'currencyCode'  => get_woocommerce_currency(),
+			'currencyCode'  => $order->get_currency(),
 			'totalAmount'   => $this->toAmount( $order->get_total() ),
 			'extOrderId'    => uniqid( $order_id . '_', true ),
 			'products'      => $this->getProducts( $order ),
@@ -1007,7 +1007,7 @@ abstract class WC_Payu_Gateways extends WC_Payment_Gateway implements WC_PayuGat
 			$this->init_OpenPayU( $order->get_currency() );
 			$refund = OpenPayU_Refund::create(
 				$orderId,
-				__( 'Refund of: ', 'woo-payu-payment-gateway' ) . ' ' . $amount . $this->getOrderCurrency( $order ) . __( ' for order: ',
+				__( 'Refund of: ', 'woo-payu-payment-gateway' ) . ' ' . $amount . $order->get_currency() . __( ' for order: ',
 					'woo-payu-payment-gateway' ) . $order_id,
 				$this->toAmount( $amount )
 			);
@@ -1017,15 +1017,6 @@ abstract class WC_Payu_Gateways extends WC_Payment_Gateway implements WC_PayuGat
 		}
 
 		return false;
-	}
-
-	/**
-	 * @param WC_Order $order
-	 *
-	 * @return string
-	 */
-	private function getOrderCurrency( $order ) {
-		return method_exists( $order, 'get_currency' ) ? $order->get_currency() : $order->get_order_currency();
 	}
 
 	protected function get_payu_pay_method(): array {
@@ -1140,6 +1131,27 @@ abstract class WC_Payu_Gateways extends WC_Payment_Gateway implements WC_PayuGat
 				if ( $this->id !== $order->get_payment_method() ) {
 					header( 'HTTP/1.1 400 Bad Request', true, 400 );
 					die( 'Payment method not match' );
+				}
+
+				$payu_currency = (string) $response->getResponse()->order->currencyCode;
+				$payu_amount   = (int) $response->getResponse()->order->totalAmount;
+
+				if ( $order->get_currency() !== $payu_currency ||
+				     $this->toAmount( $order->get_total() ) !== $payu_amount ) {
+					$order->add_order_note( sprintf(
+						/* translators: 1: PayU status, 2: PayU order id, 3: PayU amount, 4: PayU currency, 5: order amount, 6: order currency */
+						__( '[PayU] Notification ignored: currency or amount mismatch. PayU status %1$s, PayU order %2$s: %3$s %4$s, order: %5$s %6$s.',
+							'woo-payu-payment-gateway' ),
+						$status,
+						$transaction_id,
+						$payu_amount,
+						$payu_currency,
+						$this->toAmount( $order->get_total() ),
+						$order->get_currency()
+					) );
+
+					header( 'HTTP/1.1 200 OK' );
+					die( esc_html( $reportOutput . 'Currency or total not match - ignore' ) );
 				}
 
 				$reportOutput .= 'WC AS: ' . $order->get_status() . '|';
