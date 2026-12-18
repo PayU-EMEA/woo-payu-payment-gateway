@@ -1,3 +1,10 @@
+# 2.12.4 - 2026-12-17
+* [Fix] Reveive/Discard Waiting For Confirmation orders for HPOS
+* [Add] Nonce in Reveive/Discard Waiting For Confirmation orders
+* [Fix] Always uses currency from order
+* [Add] Check currency and amount in notification
+* [Fix] Apple Pay not working when using ALTCHA plugin
+
 # 2.12.3 - 2026-11-30
 * [Fix] Incorrect amount in Apple Pay and Google Pay on classic checkout
 * [Fix] Excessively displayed error message in some themes
