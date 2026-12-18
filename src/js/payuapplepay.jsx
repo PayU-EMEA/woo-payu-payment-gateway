@@ -185,6 +185,7 @@ const Content = ( { eventRegistration, emitResponse, billing } ) => {
             const sessionResponse = await fetch( createSessionUrl, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
+              body: '{}',
             } );
 
             if ( ! sessionResponse.ok ) {
