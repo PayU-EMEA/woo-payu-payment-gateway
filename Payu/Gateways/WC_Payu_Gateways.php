@@ -117,35 +117,104 @@ abstract class WC_Payu_Gateways extends WC_Payment_Gateway implements WC_PayuGat
 	protected function payu_get_paymethods(): ?OpenPayU_Result {
 		$this->init_OpenPayU();
 
-		if ( isset( static::$paymethods[ $this->pos_id ] )
-		     && static::$paymethods[ $this->pos_id ] instanceof OpenPayU_Result ) {
-			return static::$paymethods[ $this->pos_id ];
+		$key = 'payu_payment_methods_' . md5( implode( '|', [
+				OpenPayU_Configuration::getEnvironment(),
+				$this->pos_id,
+				OpenPayU_Configuration::getOauthClientId(),
+				OpenPayU_Configuration::getOauthClientSecret()
+			] ) );
+
+		if ( array_key_exists( $key, static::$paymethods ) ) {
+			return static::$paymethods[ $key ];
 		}
 
-		$key = 'payu_payment_methods_for_' . $this->pos_id;
+		$cached = get_transient( $key );
+		$lock   = null;
 
-		$payment_methods = get_transient( $key );
+		if ( is_array( $cached ) && isset( $cached['checked'] ) ) {
+			$result = ( $cached['result'] ?? null ) instanceof OpenPayU_Result ? $cached['result'] : null;
 
-		if ( $payment_methods instanceof OpenPayU_Result ) {
-			static::$paymethods[ $this->pos_id ] = $payment_methods;
+			// Failures are tried again sooner.
+			if ( time() - $cached['checked'] < ( $result ? MINUTE_IN_SECONDS : 15 ) ) {
+				static::$paymethods[ $key ] = $result;
 
-			return static::$paymethods[ $this->pos_id ];
-		}
+				return static::$paymethods[ $key ];
+			}
 
-		if ( false !== $payment_methods ) {
-			delete_transient( $key );
+			// Only one request asks PayU again, others use the last list meanwhile.
+			// The lock outlives the token and payment methods calls, up to 60 seconds each.
+			$lock = $this->lock_paymethods( $key . '_lock', 130 );
+
+			if ( null === $lock ) {
+				static::$paymethods[ $key ] = $result;
+
+				return static::$paymethods[ $key ];
+			}
 		}
 
 		try {
-			static::$paymethods[ $this->pos_id ] = OpenPayU_Retrieve::payMethods();
-			set_transient( $key, static::$paymethods[ $this->pos_id ], 60 );
+			if ( null !== $lock ) {
+				// If the previous request never finished, PayU is not answering: drop the list.
+				set_transient( $key, [
+					'checked' => time(),
+					'result'  => empty( $cached['pending'] ) ? $result : null,
+					'pending' => true
+				], DAY_IN_SECONDS );
+			}
 
-			return static::$paymethods[ $this->pos_id ];
-		} catch ( OpenPayU_Exception $e ) {
-			// do nothing
+			try {
+				$result = OpenPayU_Retrieve::payMethods();
+			} catch ( OpenPayU_Exception $e ) {
+				$result = null;
+			}
+
+			set_transient( $key, [ 'checked' => time(), 'result' => $result ], DAY_IN_SECONDS );
+		} finally {
+			if ( null !== $lock ) {
+				$this->unlock_paymethods( $key . '_lock', $lock );
+			}
 		}
 
-		return null;
+		static::$paymethods[ $key ] = $result;
+
+		return static::$paymethods[ $key ];
+	}
+
+	/**
+	 * Direct SQL, because with a persistent object cache WP_Upgrader::create_lock() may never expire
+	 * after a killed request, and its takeover of an expired lock is not atomic.
+	 *
+	 * @return int|null Expiry time of the lock, null if another request has it.
+	 */
+	private function lock_paymethods( string $name, int $seconds ): ?int {
+		global $wpdb;
+
+		$now     = time();
+		$expires = $now + $seconds;
+		$locked  = $wpdb->query( $wpdb->prepare(
+			"INSERT IGNORE INTO `$wpdb->options` (option_name, option_value, autoload) VALUES (%s, %s, 'no')",
+			$name, $expires
+		) );
+
+		if ( 0 === $locked ) {
+			// Take over an expired lock. Only one request can change the row.
+			$locked = $wpdb->query( $wpdb->prepare(
+				"UPDATE `$wpdb->options` SET option_value = %s WHERE option_name = %s AND CAST(option_value AS UNSIGNED) < %d",
+				$expires, $name, $now
+			) );
+		}
+
+		return $locked ? $expires : null;
+	}
+
+	private function unlock_paymethods( string $name, int $expires ): void {
+		global $wpdb;
+
+		// Keep our own lock 5 more seconds, for requests that read the old list just before the new one was stored.
+		$wpdb->query( $wpdb->prepare(
+			"UPDATE `$wpdb->options` SET option_value = %s WHERE option_name = %s AND option_value = %s",
+			time() + 5, $name, $expires
+		) );
 	}
 
 	protected function get_condition_url(): string {
